@@ -254,7 +254,10 @@ def commands() -> list[tuple[str, str, str | None, str | None]]:
             ("install", "sql", None, f"CREATE TABLE IF NOT EXISTS main.{table} {flat(columns)}")
         )
     for table in BASE_TABLES:
-        steps.append(("install", "sql", None, f"DELETE FROM main.{table}"))
+        # dpd holds the translations too (their own book ids): English
+        # replaces only its own rows
+        where = " WHERE book_id = 11" if table == "dpd" else ""
+        steps.append(("install", "sql", None, f"DELETE FROM main.{table}{where}"))
     for table, columns in EXTRA_TABLES.items():
         steps.append(("install", "sql", None, f"DROP TABLE IF EXISTS main.{table}"))
         steps.append(
@@ -265,6 +268,42 @@ def commands() -> list[tuple[str, str, str | None, str | None]]:
     for index in BASE_INDEXES + EXTRA_INDEXES:
         steps.append(("install", "sql", None, index))
     return steps
+
+
+def lang_commands(lang: str) -> list[tuple[str, str, str | None, str | None]]:
+    """A translation's steps. It adds its own dictionary and touches nothing
+    else: English DPD and the shared tables (i2h, word split, grammar,
+    extras) stay as they are, and remove takes out only what it added."""
+    book = tpr_lang.BOOK_IDS[lang]
+    name = tpr_lang.TITLES[lang].replace("'", "''")
+    return [
+        ("install", "sql", None,
+         f"CREATE TABLE IF NOT EXISTS main.dpd {flat(BASE_TABLES['dpd'])}"),
+        ("install", "sql", None, f"DELETE FROM main.dpd WHERE book_id = {book}"),
+        # new: placed with English DPD and switched on; kept as the reader
+        # set it on a re-install or update
+        ("install", "sql", None,
+         "INSERT OR IGNORE INTO main.dictionary_books "
+         "(id, name, user_order, user_choice) VALUES "
+         f"({book}, '{name}', "
+         "COALESCE((SELECT user_order FROM main.dictionary_books WHERE id = 11), 0), 1)"),
+        ("install", "sql", None,
+         f"UPDATE main.dictionary_books SET name = '{name}' WHERE id = {book}"),
+        ("install", "copy", "main.dpd", "dpd"),
+        ("install", "sql", None, BASE_INDEXES[0]),
+        # its own √ family and samāsa lists, meanings in its language
+        *[step for base in ("dpd__family_root", "dpd__family_compound")
+          for step in (
+              ("install", "sql", None, f"DROP TABLE IF EXISTS main.{base}_{lang}"),
+              ("install", "sql", None,
+               f"CREATE TABLE main.{base}_{lang} {flat(EXTRA_TABLES[base])}"),
+              ("install", "copy", f"main.{base}_{lang}", f"{base}_{lang}"),
+          )],
+        ("remove", "sql", None, f"DELETE FROM main.dpd WHERE book_id = {book}"),
+        ("remove", "sql", None, f"DROP TABLE IF EXISTS main.dpd__family_root_{lang}"),
+        ("remove", "sql", None, f"DROP TABLE IF EXISTS main.dpd__family_compound_{lang}"),
+        ("remove", "sql", None, f"DELETE FROM main.dictionary_books WHERE id = {book}"),
+    ]
 
 
 def write_package(g: GlobalVars, out: Path, version: int, lang: str | None = None) -> None:
@@ -297,8 +336,26 @@ def write_package(g: GlobalVars, out: Path, version: int, lang: str | None = Non
     )
     c.executemany(
         "INSERT INTO commands (phase, op, target, arg) VALUES (?, ?, ?, ?)",
-        commands(),
+        lang_commands(lang) if lang else commands(),
     )
+
+    if lang:  # the translated definitions only, under the translation's book
+        book = tpr_lang.BOOK_IDS[lang]
+        c.execute(f"CREATE TABLE dpd {BASE_TABLES['dpd']}")
+        c.executemany(
+            "INSERT INTO dpd VALUES (?,?,?,?,?,?,?,?,?)",
+            [(r[0], r[1], r[2], book, *r[4:]) for r in headword_rows(g)],
+        )
+        for table, rows in tpr_lang.family_rows(g, lang, g.translations_db).items():
+            base = table.rsplit("_", 1)[0]
+            c.execute(f"CREATE TABLE {table} {EXTRA_TABLES[base]}")
+            marks = ",".join("?" * len(rows[0]))
+            c.executemany(f"INSERT INTO {table} VALUES ({marks})", rows)
+        conn.commit()
+        c.execute("VACUUM")
+        conn.close()
+        pr.yes(f"{out.stat().st_size / 1e6:.0f} MB")
+        return
 
     # the tables the copy steps read, laid out as on the device
     for table, columns in {**BASE_TABLES, **EXTRA_TABLES}.items():
@@ -334,7 +391,8 @@ def zip_package(out: Path) -> Path:
 def report(out: Path) -> None:
     """Counts, to compare one build with the last."""
     conn = sqlite3.connect(out)
-    tables = [*BASE_TABLES, *EXTRA_TABLES]
+    have = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+    tables = [t for t in [*BASE_TABLES, *EXTRA_TABLES] if t in have]
     counts = {t: conn.execute(f"SELECT count(*) FROM {t}").fetchone()[0] for t in tables}
     flags = conn.execute(
         "SELECT sum(has_inflections), sum(has_root_family), "
@@ -416,6 +474,7 @@ def main() -> None:
     args.out.parent.mkdir(parents=True, exist_ok=True)
 
     g = GlobalVars(args.db)
+    g.translations_db = args.translations  # type: ignore[attr-defined]
     tpr.generate_tpr_data(g)  # type: ignore[arg-type]
     if args.lang:
         tpr_lang.generate_tpr_data_lang(g, args.lang, args.translations)

@@ -12,6 +12,7 @@ CC BY-NC-SA 4.0, translated from the Digital Pāḷi Dictionary by Bodhirasa
 Bhikkhu.
 """
 
+import json
 import re
 import sqlite3
 from functools import lru_cache
@@ -152,6 +153,12 @@ LABELS = {
            "Sanskrit": "သက္ကတ", "Sanskrit Root": "သက္ကတ ဓာတ်",
            "Submit a correction": "ပြင်ဆင်ချက် ပေးပို့ရန်"},
 }
+
+# Each translation is its own TPR dictionary next to English DPD (book 11):
+# its rows go into the dpd table under this book id, and it gets its own row
+# in dictionary_books, so readers can have English and translations together,
+# switch each on or off and order them. TPR treats books 111-199 as DPD.
+BOOK_IDS = {"si": 111, "th": 112, "hi": 113, "my": 114}
 
 SCRIPTS = {"th": "Thai", "hi": "Devanagari", "my": "Burmese"}
 POS = {"hi": POS_HI, "my": POS_MY, "th": POS_TH}
@@ -294,3 +301,30 @@ def generate_tpr_data_lang(g, lang: str, translations_db: Path) -> None:
         if int(d["id"]) in defs:
             d["definition"] = defs[int(d["id"])]
     pr.yes(f"{len(defs)} ({len(tr)} translated)")
+
+
+def family_rows(g, lang: str, translations_db: Path) -> dict[str, list[tuple]]:
+    """The √ family and samāsa lists with each member's meaning in [lang]
+    and its part of speech in [lang]'s words; Pāḷi stays Roman (TPR shows it
+    in the reader's script). Untranslated meanings stay English."""
+    tr = load_translations(translations_db, lang)
+    ids = {i.lemma_1: i.id for i in g.dpd_db}
+    pos = POS_SI if lang == "si" else POS[lang]
+
+    def fix(data: str) -> str:
+        items = json.loads(data)
+        for it in items:
+            meaning = tr.get(ids.get(it[0], -1))
+            if meaning:
+                it[2] = meaning
+            it[1] = pos.get(it[1], it[1])
+        return json.dumps(items, ensure_ascii=False, indent=1)
+
+    return {
+        f"dpd__family_root_{lang}": [
+            (a, b, c, d, fix(data), n) for a, b, c, d, data, n in g.extras["dpd__family_root"]
+        ],
+        f"dpd__family_compound_{lang}": [
+            (a, fix(data), n) for a, data, n in g.extras["dpd__family_compound"]
+        ],
+    }
