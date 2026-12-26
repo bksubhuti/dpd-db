@@ -442,8 +442,8 @@ def main() -> None:
     )
     parser.add_argument(
         "--lang",
-        choices=["si", "th", "hi", "my"],
-        help="build the Sinhala, Thai, Hindi or Myanmar package from AI-translated definitions",
+        choices=["si", "th", "hi", "my", "vi", "id"],
+        help="build the Sinhala, Thai, Hindi, Myanmar, Vietnamese or Indonesian package from AI-translated definitions",
     )
     parser.add_argument(
         "--translations",

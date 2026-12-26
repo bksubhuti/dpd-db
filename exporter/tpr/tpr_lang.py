@@ -1,9 +1,9 @@
-"""Sinhala / Thai / Hindi / Myanmar versions of the TPR DPD package.
+"""Sinhala / Thai / Hindi / Myanmar / Vietnamese / Indonesian versions of the TPR DPD package.
 
 The English definitions are swapped for the AI translations made in
 ~/git/dictionary (translations.db: headwords.id -> definitions.key ->
-definitions.si / th). Pāḷi fields are shown in Sinhala or Thai script, part of
-speech, grammar and table labels in that language. dpd.db is never changed:
+definitions.si / th). Pāḷi fields are shown in that language's script (Roman for
+Vietnamese and Indonesian), part of speech, grammar and table labels in that language. dpd.db is never changed:
 each headword is wrapped, not edited. Untranslated definitions (sutta
 references) stay in English.
 
@@ -23,12 +23,15 @@ from aksharamukha import transliterate
 
 from tools.sinhala_tools import pos_dict
 
-LANGS = {"si": "Sinhala", "th": "Thai", "hi": "Hindi", "my": "Myanmar"}
+LANGS = {"si": "Sinhala", "th": "Thai", "hi": "Hindi", "my": "Myanmar",
+         "vi": "Vietnamese", "id": "Indonesian"}
 TITLES = {
     "si": "Digital Pāḷi Dictionary (සිංහල)",
     "th": "Digital Pāḷi Dictionary (ภาษาไทย)",
     "hi": "Digital Pāḷi Dictionary (हिन्दी)",
     "my": "Digital Pāḷi Dictionary (မြန်မာ)",
+    "vi": "Digital Pāḷi Dictionary (Tiếng Việt)",
+    "id": "Digital Pāḷi Dictionary (Bahasa Indonesia)",
 }
 DESCRIPTIONS = {
     "si": "DPD {v}, definitions translated into Sinhala by AI (beta). "
@@ -42,6 +45,12 @@ DESCRIPTIONS = {
     "by Bodhirasa Bhikkhu, CC BY-NC-SA 4.0.",
     "my": "DPD {v}, definitions translated into Myanmar (Burmese) by AI (beta). "
     "Pāḷi in Myanmar script. Translated from the Digital Pāḷi Dictionary "
+    "by Bodhirasa Bhikkhu, CC BY-NC-SA 4.0.",
+    "vi": "DPD {v}, definitions translated into Vietnamese by AI (beta). "
+    "Pāḷi in Roman script. Translated from the Digital Pāḷi Dictionary "
+    "by Bodhirasa Bhikkhu, CC BY-NC-SA 4.0.",
+    "id": "DPD {v}, definitions translated into Indonesian by AI (beta). "
+    "Pāḷi in Roman script. Translated from the Digital Pāḷi Dictionary "
     "by Bodhirasa Bhikkhu, CC BY-NC-SA 4.0.",
 }
 
@@ -75,6 +84,26 @@ POS_MY = {
     "pr": "ဝတ္တမာနာ", "inf": "တုမန္တ", "ger": "ဘာဝ", "card": "သင်္ချာ",
     "ordin": "ပူရဏသင်္ချာ", "imp": "ပဉ္စမီ", "opt": "သတ္တမီ", "ve": "ဝါစက",
     "root": "ဓာတ်", "suffix": "ပစ္စည်း", "perf": "ပရောက္ခာ", "fut": "ဘဝိဿန္တိ",
+}
+POS_VI = {
+    "letter": "chữ cái", "prefix": "tiền tố", "cs": "dấu hiệu chia động từ", "abbrev": "viết tắt",
+    "adj": "tính từ", "pron": "đại từ", "ptp": "phân từ khả năng", "pp": "quá khứ phân từ",
+    "masc": "nam tính", "aor": "quá khứ bất định", "nt": "trung tính", "fem": "nữ tính",
+    "ind": "bất biến từ", "prp": "hiện tại phân từ", "abs": "bất biến quá khứ phân từ",
+    "cond": "điều kiện cách", "imperf": "quá khứ chưa hoàn thành", "sandhi": "sandhi", "idiom": "thành ngữ",
+    "pr": "hiện tại", "inf": "nguyên mẫu", "ger": "danh động từ", "card": "số đếm",
+    "ordin": "số thứ tự", "imp": "mệnh lệnh cách", "opt": "khả năng cách", "ve": "vĩ ngữ động từ",
+    "root": "căn", "suffix": "hậu tố", "perf": "quá khứ hoàn thành", "fut": "tương lai",
+}
+POS_ID = {
+    "letter": "huruf", "prefix": "awalan", "cs": "tanda konjugasi", "abbrev": "singkatan",
+    "adj": "adjektiva", "pron": "pronomina", "ptp": "partisip potensial", "pp": "partisip lampau",
+    "masc": "maskulin", "aor": "aoris", "nt": "netral", "fem": "feminin",
+    "ind": "indeklinabel", "prp": "partisip kini", "abs": "absolutif",
+    "cond": "kondisional", "imperf": "imperfek", "sandhi": "sandhi", "idiom": "idiom",
+    "pr": "kala kini", "inf": "infinitif", "ger": "gerundium", "card": "bilangan pokok",
+    "ordin": "bilangan tingkat", "imp": "imperatif", "opt": "optatif", "ve": "akhiran verba",
+    "root": "akar", "suffix": "akhiran", "perf": "perfek", "fut": "kala mendatang",
 }
 POS_SI = {k: v["pos_si_full"].split(",")[0].split(".")[0].strip()
           for k, v in pos_dict.items()}
@@ -117,6 +146,20 @@ GRAM = {
            "adv": "ကြိယာဝိသေသန", "excl": "အာမေဍိတ်", "interr": "ပုစ္ဆာ",
            "emph": "အလေးပေး", "kammadhāraya": "ကမ္မဓာရယ", "dvanda": "ဒွန္ဒ",
            "bahubbīhi": "ဗဟုဗ္ဗီဟိ", "tappurisa": "တပ္ပုရိသ", "digu": "ဒိဂု"},
+    "vi": {"comp": "hợp từ", "abstr": "danh từ trừu tượng", "caus": "sai khiến", "pass": "bị động",
+           "act": "chủ động", "reflx": "phản thân", "desid": "ước muốn",
+           "intens": "tăng cường", "denom": "động từ từ danh từ", "redup": "lặp âm",
+           "irreg": "bất quy tắc", "neg": "phủ định", "trans": "ngoại động từ",
+           "intrans": "nội động từ", "ditrans": "động từ hai đối cách", "impers": "vô nhân xưng",
+           "pl": "số nhiều", "sg": "số ít", "dual": "số đôi", "der": "phái sinh",
+           "adv": "trạng từ", "excl": "thán từ", "interr": "nghi vấn", "emph": "nhấn mạnh"},
+    "id": {"comp": "kata majemuk", "abstr": "nomina abstrak", "caus": "kausatif", "pass": "pasif",
+           "act": "aktif", "reflx": "refleksif", "desid": "desideratif",
+           "intens": "intensif", "denom": "denominatif", "redup": "reduplikasi",
+           "irreg": "tidak beraturan", "neg": "negatif", "trans": "transitif",
+           "intrans": "intransitif", "ditrans": "dwitransitif", "impers": "impersonal",
+           "pl": "jamak", "sg": "tunggal", "dual": "dualis", "der": "turunan",
+           "adv": "adverbia", "excl": "interjeksi", "interr": "interogatif", "emph": "penegas"},
 }
 
 LABELS = {
@@ -152,23 +195,41 @@ LABELS = {
            "Cognate": "ဆွေမျိုးစကား", "Link": "လင့်ခ်", "Non IA": "အင်ဒို-အာရိယန် မဟုတ်",
            "Sanskrit": "သက္ကတ", "Sanskrit Root": "သက္ကတ ဓာတ်",
            "Submit a correction": "ပြင်ဆင်ချက် ပေးပို့ရန်"},
+    "vi": {"Pāḷi": "Pāḷi", "Grammar": "Ngữ pháp", "Root": "Căn",
+           "√ In Sandhi": "√ trong sandhi", "Base": "Ngữ cơ", "Construction": "Cấu tạo từ",
+           "Derivative": "Phái sinh", "Phonetic": "Biến âm",
+           "Compound": "Hợp từ", "Antonym": "Trái nghĩa", "Synonym": "Đồng nghĩa",
+           "Variant": "Dị bản", "Commentary": "Chú giải", "Notes": "Ghi chú",
+           "Cognate": "Từ cùng gốc", "Link": "Liên kết", "Non IA": "Ngoài Ấn-Arya",
+           "Sanskrit": "Sanskrit", "Sanskrit Root": "Căn Sanskrit",
+           "Submit a correction": "Gửi đề nghị sửa lỗi"},
+    "id": {"Pāḷi": "Pāḷi", "Grammar": "Tata bahasa", "Root": "Akar",
+           "√ In Sandhi": "√ dalam sandhi", "Base": "Dasar", "Construction": "Pembentukan kata",
+           "Derivative": "Turunan", "Phonetic": "Perubahan bunyi",
+           "Compound": "Kata majemuk", "Antonym": "Antonim", "Synonym": "Sinonim",
+           "Variant": "Varian", "Commentary": "Komentar", "Notes": "Catatan",
+           "Cognate": "Kata seasal", "Link": "Tautan", "Non IA": "Non-Indo-Arya",
+           "Sanskrit": "Sanskerta", "Sanskrit Root": "Akar Sanskerta",
+           "Submit a correction": "Kirim koreksi"},
 }
 
 # Each translation is its own TPR dictionary next to English DPD (book 11):
 # its rows go into the dpd table under this book id, and it gets its own row
 # in dictionary_books, so readers can have English and translations together,
 # switch each on or off and order them. TPR treats books 111-199 as DPD.
-BOOK_IDS = {"si": 111, "th": 112, "hi": 113, "my": 114}
+BOOK_IDS = {"si": 111, "th": 112, "hi": 113, "my": 114, "vi": 115, "id": 116}
 
 SCRIPTS = {"th": "Thai", "hi": "Devanagari", "my": "Burmese"}
-POS = {"hi": POS_HI, "my": POS_MY, "th": POS_TH}
+ROMAN = {"vi", "id"}  # Pāḷi stays in Roman script
+COLUMNS = {"id": "ind"}  # translations.db column where it isn't the language code
+POS = {"hi": POS_HI, "my": POS_MY, "th": POS_TH, "vi": POS_VI, "id": POS_ID}
 
 
 @lru_cache(maxsize=None)
 def to_script(text: str, lang: str) -> str:
     """Roman Pāḷi -> Sinhala / Thai / Devanagari / Myanmar script. Digits, punctuation and + > √
     pass through."""
-    if not text:
+    if not text or lang in ROMAN:
         return text
     if lang == "si":
         out = transliterate.process(
@@ -181,10 +242,11 @@ def to_script(text: str, lang: str) -> str:
 
 def load_translations(path: Path, lang: str) -> dict[int, str]:
     """headword id -> translated definition (only translated ones)."""
+    col = COLUMNS.get(lang, lang)
     con = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
     rows = con.execute(
-        f"select h.id, d.{lang} from headwords h join definitions d on d.key = h.key "
-        f"where d.{lang} is not null"
+        f"select h.id, d.{col} from headwords h join definitions d on d.key = h.key "
+        f"where d.{col} is not null"
     ).fetchall()
     con.close()
     return dict(rows)
